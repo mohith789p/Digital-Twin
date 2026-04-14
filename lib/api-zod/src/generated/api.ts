@@ -14,3 +14,76 @@ import * as zod from "zod";
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * Returns the latest simulation reading and system status.
+ * @summary Current conveyor motor state
+ */
+export const GetDigitalTwinStateResponse = zod
+  .object({
+    timestamp: zod.coerce.date(),
+    temperature: zod.number(),
+    vibration: zod.number(),
+    rpm: zod.number(),
+    healthScore: zod.number(),
+    riskPercentage: zod.number(),
+    load: zod.number(),
+    wear: zod.number(),
+    mode: zod.enum(["normal", "degradation", "failure"]),
+    severity: zod.enum(["normal", "warning", "critical", "failure"]),
+  })
+  .and(
+    zod.object({
+      explanation: zod.string(),
+      eventLog: zod.array(zod.string()),
+    }),
+  );
+
+/**
+ * Returns recent sensor samples for live charts.
+ * @summary Recent simulation history
+ */
+export const GetDigitalTwinHistoryResponse = zod.object({
+  samples: zod.array(
+    zod.object({
+      timestamp: zod.coerce.date(),
+      temperature: zod.number(),
+      vibration: zod.number(),
+      rpm: zod.number(),
+      healthScore: zod.number(),
+      riskPercentage: zod.number(),
+      load: zod.number(),
+      wear: zod.number(),
+      mode: zod.enum(["normal", "degradation", "failure"]),
+      severity: zod.enum(["normal", "warning", "critical", "failure"]),
+    }),
+  ),
+});
+
+/**
+ * Applies load, wear, failure, or reset events to the conveyor motor simulation.
+ * @summary Send a control event to the simulation
+ */
+export const SendDigitalTwinEventBody = zod.object({
+  type: zod.enum(["increaseLoad", "addWear", "triggerFailure", "reset"]),
+});
+
+export const SendDigitalTwinEventResponse = zod
+  .object({
+    timestamp: zod.coerce.date(),
+    temperature: zod.number(),
+    vibration: zod.number(),
+    rpm: zod.number(),
+    healthScore: zod.number(),
+    riskPercentage: zod.number(),
+    load: zod.number(),
+    wear: zod.number(),
+    mode: zod.enum(["normal", "degradation", "failure"]),
+    severity: zod.enum(["normal", "warning", "critical", "failure"]),
+  })
+  .and(
+    zod.object({
+      explanation: zod.string(),
+      eventLog: zod.array(zod.string()),
+    }),
+  );

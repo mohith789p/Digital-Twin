@@ -6,4 +6,11 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./digitalTwinEventRequest";
+export * from "./digitalTwinEventType";
+export * from "./digitalTwinMode";
+export * from "./digitalTwinSeverity";
+export * from "./digitalTwinState";
+export * from "./getDigitalTwinHistory200";
 export * from "./healthStatus";
+export * from "./sensorSample";

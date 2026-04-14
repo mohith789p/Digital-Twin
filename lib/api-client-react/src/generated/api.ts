@@ -5,18 +5,26 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
+  MutationFunction,
   QueryFunction,
   QueryKey,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { HealthStatus } from "./api.schemas";
+import type {
+  DigitalTwinEventRequest,
+  DigitalTwinState,
+  GetDigitalTwinHistory200,
+  HealthStatus,
+} from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
-import type { ErrorType } from "../custom-fetch";
+import type { ErrorType, BodyType } from "../custom-fetch";
 
 type AwaitedInput<T> = PromiseLike<T> | T;
 
@@ -99,3 +107,243 @@ export function useHealthCheck<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * Returns the latest simulation reading and system status.
+ * @summary Current conveyor motor state
+ */
+export const getGetDigitalTwinStateUrl = () => {
+  return `/api/digital-twin/state`;
+};
+
+export const getDigitalTwinState = async (
+  options?: RequestInit,
+): Promise<DigitalTwinState> => {
+  return customFetch<DigitalTwinState>(getGetDigitalTwinStateUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetDigitalTwinStateQueryKey = () => {
+  return [`/api/digital-twin/state`] as const;
+};
+
+export const getGetDigitalTwinStateQueryOptions = <
+  TData = Awaited<ReturnType<typeof getDigitalTwinState>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getDigitalTwinState>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetDigitalTwinStateQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getDigitalTwinState>>
+  > = ({ signal }) => getDigitalTwinState({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getDigitalTwinState>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetDigitalTwinStateQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getDigitalTwinState>>
+>;
+export type GetDigitalTwinStateQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Current conveyor motor state
+ */
+
+export function useGetDigitalTwinState<
+  TData = Awaited<ReturnType<typeof getDigitalTwinState>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getDigitalTwinState>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetDigitalTwinStateQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * Returns recent sensor samples for live charts.
+ * @summary Recent simulation history
+ */
+export const getGetDigitalTwinHistoryUrl = () => {
+  return `/api/digital-twin/history`;
+};
+
+export const getDigitalTwinHistory = async (
+  options?: RequestInit,
+): Promise<GetDigitalTwinHistory200> => {
+  return customFetch<GetDigitalTwinHistory200>(getGetDigitalTwinHistoryUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetDigitalTwinHistoryQueryKey = () => {
+  return [`/api/digital-twin/history`] as const;
+};
+
+export const getGetDigitalTwinHistoryQueryOptions = <
+  TData = Awaited<ReturnType<typeof getDigitalTwinHistory>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getDigitalTwinHistory>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetDigitalTwinHistoryQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getDigitalTwinHistory>>
+  > = ({ signal }) => getDigitalTwinHistory({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getDigitalTwinHistory>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetDigitalTwinHistoryQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getDigitalTwinHistory>>
+>;
+export type GetDigitalTwinHistoryQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Recent simulation history
+ */
+
+export function useGetDigitalTwinHistory<
+  TData = Awaited<ReturnType<typeof getDigitalTwinHistory>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getDigitalTwinHistory>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetDigitalTwinHistoryQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * Applies load, wear, failure, or reset events to the conveyor motor simulation.
+ * @summary Send a control event to the simulation
+ */
+export const getSendDigitalTwinEventUrl = () => {
+  return `/api/digital-twin/events`;
+};
+
+export const sendDigitalTwinEvent = async (
+  digitalTwinEventRequest: DigitalTwinEventRequest,
+  options?: RequestInit,
+): Promise<DigitalTwinState> => {
+  return customFetch<DigitalTwinState>(getSendDigitalTwinEventUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(digitalTwinEventRequest),
+  });
+};
+
+export const getSendDigitalTwinEventMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof sendDigitalTwinEvent>>,
+    TError,
+    { data: BodyType<DigitalTwinEventRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof sendDigitalTwinEvent>>,
+  TError,
+  { data: BodyType<DigitalTwinEventRequest> },
+  TContext
+> => {
+  const mutationKey = ["sendDigitalTwinEvent"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof sendDigitalTwinEvent>>,
+    { data: BodyType<DigitalTwinEventRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return sendDigitalTwinEvent(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SendDigitalTwinEventMutationResult = NonNullable<
+  Awaited<ReturnType<typeof sendDigitalTwinEvent>>
+>;
+export type SendDigitalTwinEventMutationBody =
+  BodyType<DigitalTwinEventRequest>;
+export type SendDigitalTwinEventMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Send a control event to the simulation
+ */
+export const useSendDigitalTwinEvent = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof sendDigitalTwinEvent>>,
+    TError,
+    { data: BodyType<DigitalTwinEventRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof sendDigitalTwinEvent>>,
+  TError,
+  { data: BodyType<DigitalTwinEventRequest> },
+  TContext
+> => {
+  return useMutation(getSendDigitalTwinEventMutationOptions(options));
+};

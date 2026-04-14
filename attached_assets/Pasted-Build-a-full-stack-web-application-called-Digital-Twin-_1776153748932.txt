@@ -1,0 +1,90 @@
+Build a full-stack web application called “Digital Twin” that simulates and visualizes a conveyor motor system in real time.
+
+The application should include both a backend simulation engine and a frontend 3D visualization.
+
+### Core Objective:
+Create a real-time digital twin of a conveyor motor where simulated sensor data (temperature, vibration, RPM) drives both system logic and 3D animation.
+
+---
+
+### Backend Requirements:
+- Use Node.js with Express
+- Implement a simulation engine that generates sensor data every 2 seconds:
+  - Temperature (normal: 30–40°C, increases under load)
+  - Vibration (low initially, increases with wear)
+  - RPM (stable initially, fluctuates under stress)
+- Include three modes:
+  1. Normal
+  2. Degradation (gradual increase in temp & vibration)
+  3. Failure (sudden spike + RPM drop)
+- Add event triggers:
+  - Increase Load
+  - Add Wear
+  - Trigger Failure
+- Compute:
+  - Health score (0–100)
+  - Risk percentage
+- Stream all data to frontend using WebSockets
+
+---
+
+### Frontend Requirements:
+- Use Next.js
+- Use Three.js for 3D visualization
+
+#### 3D Scene:
+- Create a conveyor belt system with:
+  - Rotating motor
+  - Moving belt
+- Map sensor data to visuals:
+  - RPM → belt speed & motor rotation
+  - Vibration → slight shaking animation
+  - Temperature → color change (green → yellow → red)
+- On failure:
+  - Stop animation
+  - Show visual alert (red flashing or warning indicator)
+
+---
+
+### UI Dashboard:
+- Display:
+  - Temperature
+  - Vibration
+  - RPM
+  - Health score
+  - Risk %
+- Include live graphs (line charts)
+- Add control buttons:
+  - Increase Load
+  - Add Wear
+  - Trigger Failure
+
+---
+
+### Behavior Expectations:
+- Data should change gradually (not instant jumps)
+- Include small random noise for realism
+- System should visibly transition:
+  Normal → Warning → Critical → Failure
+
+---
+
+### Bonus (optional):
+- Add a simple AI explanation panel:
+  - Example: “Vibration increasing steadily, possible bearing wear detected.”
+
+---
+
+### Code Expectations:
+- Clean modular structure
+- Separate simulation logic from API layer
+- Reusable frontend components
+- Real-time updates via WebSockets
+
+---
+
+### Goal:
+The final product should clearly demonstrate a working Digital Twin where:
+- Sensor data drives system behavior
+- System behavior drives 3D visualization
+- Users can interact and observe cause-effect relationships in real time

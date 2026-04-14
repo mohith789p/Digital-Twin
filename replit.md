@@ -2,7 +2,7 @@
 
 ## Overview
 
-pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.
+pnpm workspace monorepo using TypeScript. Each package manages its own dependencies. The workspace includes a full-stack "Digital Twin" app that simulates and visualizes a conveyor motor system in real time.
 
 ## Stack
 
@@ -11,6 +11,8 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - **Package manager**: pnpm
 - **TypeScript version**: 5.9
 - **API framework**: Express 5
+- **Realtime**: WebSockets via `ws`
+- **Frontend visualization**: React + Vite, Three.js/React Three Fiber, Recharts
 - **Database**: PostgreSQL + Drizzle ORM
 - **Validation**: Zod (`zod/v4`), `drizzle-zod`
 - **API codegen**: Orval (from OpenAPI spec)
@@ -23,5 +25,14 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from OpenAPI spec
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
 - `pnpm --filter @workspace/api-server run dev` — run API server locally
+- `pnpm --filter @workspace/digital-twin run dev` — run the Digital Twin web app locally
+
+## Digital Twin App
+
+- **Web artifact**: `artifacts/digital-twin`
+- **Backend simulation**: `artifacts/api-server/src/simulation/digitalTwin.ts`
+- **REST routes**: `/api/digital-twin/state`, `/api/digital-twin/history`, `/api/digital-twin/events`
+- **Realtime stream**: `/ws/digital-twin`
+- **Behavior**: sensor readings update every 2 seconds, include gradual degradation, load/wear controls, failure mode, health score, risk percentage, and diagnostic explanation.
 
 See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details.

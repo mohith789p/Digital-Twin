@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: digitalTwin
+    description: Digital twin simulation operations
 paths:
   /healthz:
     get:
@@ -24,6 +26,58 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /digital-twin/state:
+    get:
+      operationId: getDigitalTwinState
+      tags: [digitalTwin]
+      summary: Current conveyor motor state
+      description: Returns the latest simulation reading and system status.
+      responses:
+        "200":
+          description: Current simulation state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DigitalTwinState"
+  /digital-twin/history:
+    get:
+      operationId: getDigitalTwinHistory
+      tags: [digitalTwin]
+      summary: Recent simulation history
+      description: Returns recent sensor samples for live charts.
+      responses:
+        "200":
+          description: Recent samples
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  samples:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/SensorSample"
+                required:
+                  - samples
+  /digital-twin/events:
+    post:
+      operationId: sendDigitalTwinEvent
+      tags: [digitalTwin]
+      summary: Send a control event to the simulation
+      description: Applies load, wear, failure, or reset events to the conveyor motor simulation.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DigitalTwinEventRequest"
+      responses:
+        "200":
+          description: Updated simulation state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DigitalTwinState"
 components:
   schemas:
     HealthStatus:
@@ -33,4 +87,79 @@ components:
           type: string
       required:
         - status
-
+    DigitalTwinMode:
+      type: string
+      enum:
+        - normal
+        - degradation
+        - failure
+    DigitalTwinSeverity:
+      type: string
+      enum:
+        - normal
+        - warning
+        - critical
+        - failure
+    DigitalTwinEventType:
+      type: string
+      enum:
+        - increaseLoad
+        - addWear
+        - triggerFailure
+        - reset
+    SensorSample:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        temperature:
+          type: number
+        vibration:
+          type: number
+        rpm:
+          type: number
+        healthScore:
+          type: number
+        riskPercentage:
+          type: number
+        load:
+          type: number
+        wear:
+          type: number
+        mode:
+          $ref: "#/components/schemas/DigitalTwinMode"
+        severity:
+          $ref: "#/components/schemas/DigitalTwinSeverity"
+      required:
+        - timestamp
+        - temperature
+        - vibration
+        - rpm
+        - healthScore
+        - riskPercentage
+        - load
+        - wear
+        - mode
+        - severity
+    DigitalTwinState:
+      allOf:
+        - $ref: "#/components/schemas/SensorSample"
+        - type: object
+          properties:
+            explanation:
+              type: string
+            eventLog:
+              type: array
+              items:
+                type: string
+          required:
+            - explanation
+            - eventLog
+    DigitalTwinEventRequest:
+      type: object
+      properties:
+        type:
+          $ref: "#/components/schemas/DigitalTwinEventType"
+      required:
+        - type

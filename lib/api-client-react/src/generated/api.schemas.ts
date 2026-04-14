@@ -8,3 +8,58 @@
 export interface HealthStatus {
   status: string;
 }
+
+export type DigitalTwinMode =
+  (typeof DigitalTwinMode)[keyof typeof DigitalTwinMode];
+
+export const DigitalTwinMode = {
+  normal: "normal",
+  degradation: "degradation",
+  failure: "failure",
+} as const;
+
+export type DigitalTwinSeverity =
+  (typeof DigitalTwinSeverity)[keyof typeof DigitalTwinSeverity];
+
+export const DigitalTwinSeverity = {
+  normal: "normal",
+  warning: "warning",
+  critical: "critical",
+  failure: "failure",
+} as const;
+
+export type DigitalTwinEventType =
+  (typeof DigitalTwinEventType)[keyof typeof DigitalTwinEventType];
+
+export const DigitalTwinEventType = {
+  increaseLoad: "increaseLoad",
+  addWear: "addWear",
+  triggerFailure: "triggerFailure",
+  reset: "reset",
+} as const;
+
+export interface SensorSample {
+  timestamp: string;
+  temperature: number;
+  vibration: number;
+  rpm: number;
+  healthScore: number;
+  riskPercentage: number;
+  load: number;
+  wear: number;
+  mode: DigitalTwinMode;
+  severity: DigitalTwinSeverity;
+}
+
+export type DigitalTwinState = SensorSample & {
+  explanation: string;
+  eventLog: string[];
+};
+
+export interface DigitalTwinEventRequest {
+  type: DigitalTwinEventType;
+}
+
+export type GetDigitalTwinHistory200 = {
+  samples: SensorSample[];
+};
