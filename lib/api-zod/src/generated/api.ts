@@ -36,6 +36,7 @@ export const GetDigitalTwinStateResponse = zod
     zod.object({
       explanation: zod.string(),
       eventLog: zod.array(zod.string()),
+      estimatedTimeToFailure: zod.number().nullish(),
     }),
   );
 
@@ -85,5 +86,6 @@ export const SendDigitalTwinEventResponse = zod
     zod.object({
       explanation: zod.string(),
       eventLog: zod.array(zod.string()),
+      estimatedTimeToFailure: zod.number().nullish(),
     }),
   );

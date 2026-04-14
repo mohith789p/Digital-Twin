@@ -10,4 +10,5 @@ import type { SensorSample } from "./sensorSample";
 export type DigitalTwinState = SensorSample & {
   explanation: string;
   eventLog: string[];
+  estimatedTimeToFailure?: number | null;
 };

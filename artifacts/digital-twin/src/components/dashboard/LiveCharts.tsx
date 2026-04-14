@@ -19,19 +19,26 @@ export function LiveCharts({ history }: LiveChartsProps) {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
       <ChartCard
-        title="Temperature vs Vibration"
+        title="Predictive Parameter Correlation"
         data={data}
         lines={[
-          { key: "temperature", color: "#ffb020", name: "Temp (°C)" },
-          { key: "vibration", color: "#00d2ff", name: "Vib (mm/s)" },
+          { key: "temperature", color: "#ffb020", name: "Temp (°C)", yAxisId: "left" },
+          { key: "vibration", color: "#00d2ff", name: "Vib (mm/s)", yAxisId: "right" },
+        ]}
+        thresholds={[
+          { value: 85, color: "#ef4444", label: "Crit Temp", yAxisId: "left" },
+          { value: 3.5, color: "#ef4444", label: "Crit Vib", yAxisId: "right" },
         ]}
       />
       <ChartCard
-        title="Health vs Risk"
+        title="Asset Resilience Profile"
         data={data}
         lines={[
-          { key: "healthScore", color: "#34c759", name: "Health" },
-          { key: "riskPercentage", color: "#ff3b30", name: "Risk %" },
+          { key: "healthScore", color: "#34c759", name: "Health", yAxisId: "left" },
+          { key: "riskPercentage", color: "#ff3b30", name: "Risk %", yAxisId: "left" },
+        ]}
+        thresholds={[
+          { value: 75, color: "#f59e0b", label: "Warn Threshold", yAxisId: "left" },
         ]}
       />
     </div>
@@ -41,21 +48,22 @@ export function LiveCharts({ history }: LiveChartsProps) {
 interface ChartCardProps {
   title: string;
   data: any[];
-  lines: { key: string; color: string; name: string }[];
+  lines: { key: string; color: string; name: string; yAxisId?: string }[];
+  thresholds?: { value: number; color: string; label: string; yAxisId?: string }[];
 }
 
-function ChartCard({ title, data, lines }: ChartCardProps) {
+function ChartCard({ title, data, lines, thresholds }: ChartCardProps) {
   return (
-    <Card className="bg-card border-border">
-      <CardHeader className="pb-2">
-        <CardTitle className="text-sm font-mono uppercase tracking-wider text-muted-foreground">
+    <Card className="bg-card border-border overflow-hidden">
+      <CardHeader className="pb-2 bg-secondary/10">
+        <CardTitle className="text-sm font-mono uppercase tracking-widest text-muted-foreground">
           {title}
         </CardTitle>
       </CardHeader>
-      <CardContent>
+      <CardContent className="pt-4">
         <div className="h-[200px] w-full">
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={data} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
+            <LineChart data={data} margin={{ top: 5, right: 20, left: -20, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#222" vertical={false} />
               <XAxis 
                 dataKey="time" 
@@ -64,21 +72,42 @@ function ChartCard({ title, data, lines }: ChartCardProps) {
                 tickMargin={10} 
                 minTickGap={30}
               />
-              <YAxis stroke="#666" fontSize={10} />
+              <YAxis yAxisId="left" stroke="#666" fontSize={10} domain={[0, 'auto']} />
+              <YAxis yAxisId="right" orientation="right" stroke="#666" fontSize={10} domain={[0, 'auto']} />
               <Tooltip 
                 contentStyle={{ backgroundColor: '#111', border: '1px solid #333', borderRadius: '4px' }}
                 itemStyle={{ fontSize: '12px', fontFamily: 'monospace' }}
                 labelStyle={{ color: '#888', fontSize: '10px', marginBottom: '4px' }}
               />
+              
+              {thresholds?.map((t, idx) => (
+                <ReferenceLine 
+                  key={idx}
+                  y={t.value} 
+                  yAxisId={t.yAxisId || "left"} 
+                  stroke={t.color} 
+                  strokeDasharray="5 5"
+                  label={{ 
+                    position: 'right', 
+                    value: t.label, 
+                    fill: t.color, 
+                    fontSize: 10,
+                    fontFamily: 'monospace'
+                  }} 
+                />
+              ))}
+
               {lines.map((line) => (
                 <Line
                   key={line.key}
+                  yAxisId={line.yAxisId || "left"}
                   type="monotone"
                   dataKey={line.key}
                   name={line.name}
                   stroke={line.color}
                   strokeWidth={2}
                   dot={false}
+                  activeDot={{ r: 4, strokeWidth: 0 }}
                   isAnimationActive={false}
                 />
               ))}

@@ -54,6 +54,7 @@ export interface SensorSample {
 export type DigitalTwinState = SensorSample & {
   explanation: string;
   eventLog: string[];
+  estimatedTimeToFailure?: number | null;
 };
 
 export interface DigitalTwinEventRequest {

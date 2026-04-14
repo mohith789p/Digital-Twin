@@ -18,6 +18,7 @@ export interface SensorSample {
 export interface DigitalTwinState extends SensorSample {
   explanation: string;
   eventLog: string[];
+  estimatedTimeToFailure: number | null;
 }
 
 type Listener = (state: DigitalTwinState) => void;
@@ -67,13 +68,15 @@ class DigitalTwinSimulation {
 
   dispatch(type: EventType) {
     if (type === "increaseLoad") {
-      this.load = clamp(this.load + 14, 0, 100);
-      this.eventLog.unshift(`Load increased to ${round(this.load, 0)}%`);
+      const addedLoad = 14;
+      const expectedTempIncrease = round(addedLoad * 0.18 * 5, 0); // Quick heuristic
+      this.load = clamp(this.load + addedLoad, 0, 100);
+      this.eventLog.unshift(`[PREDICTION] Load increase (+${addedLoad}%) will likely raise temperature by ~${expectedTempIncrease}°C over the next cycle.`);
     }
 
     if (type === "addWear") {
       this.wear = clamp(this.wear + 18, 0, 100);
-      this.eventLog.unshift(`Wear added; estimated wear is ${round(this.wear, 0)}%`);
+      this.eventLog.unshift(`[ALERT] Induced mechanical wear. Structural integrity degraded. Tracking vibration variance.`);
     }
 
     if (type === "triggerFailure") {
@@ -82,7 +85,7 @@ class DigitalTwinSimulation {
       this.targetTemperature = 92;
       this.targetVibration = 3.8;
       this.targetRpm = 80;
-      this.eventLog.unshift("Failure triggered: thermal spike and RPM collapse detected");
+      this.eventLog.unshift("[CRITICAL] Catastrophic failure simulated via manual injection.");
     }
 
     if (type === "reset") {
@@ -91,12 +94,10 @@ class DigitalTwinSimulation {
       this.targetTemperature = 34;
       this.targetVibration = 0.15;
       this.targetRpm = 1460;
-      // Intentionally not wiping history to prevent hard UI snaps for the charts.
-      this.eventLog.unshift("Simulation reset to nominal baseline");
+      this.eventLog.unshift("System rebooted. Nominal baseline restored.");
     }
 
     this.eventLog = this.eventLog.slice(0, 8);
-    // Removed synchronous tick() to prevent fast-click DoS and history corruption
     return this.state;
   }
 
@@ -129,9 +130,9 @@ class DigitalTwinSimulation {
     }
 
     const stress = this.load * 0.45 + this.wear * 0.65;
-    const tempGoal = 31 + this.load * 0.18 + this.wear * 0.28;
-    const vibrationGoal = 0.08 + this.wear * 0.018 + this.load * 0.004;
-    const rpmGoal = 1475 - stress * 2.3;
+    const tempGoal = 31 + this.load * 0.22 + this.wear * 0.35;
+    const vibrationGoal = 0.08 + this.wear * 0.022 + this.load * 0.005;
+    const rpmGoal = 1475 - stress * 2.8;
 
     this.load = clamp(this.load - 0.8 + noise(1.4), 18, 100);
     this.wear = clamp(this.wear + (mode === "degradation" ? 1.8 : 0.35), 0, 100);
@@ -145,16 +146,52 @@ class DigitalTwinSimulation {
     const vibration = clamp(this.targetVibration + noise(0.08), 0.04, 5.5);
     const rpm = clamp(this.targetRpm + noise(mode === "failure" ? 35 : 18), 0, 1530);
 
-    const tempRisk = clamp(((temperature - 40) / 55) * 100, 0, 100);
-    const vibrationRisk = clamp((vibration / 3.5) * 100, 0, 100);
-    const rpmRisk = clamp(((1200 - rpm) / 900) * 100, 0, 100);
+    // Get trends from deep history (10 ticks / ~20 seconds ago)
+    const baselineIdx = Math.max(0, this.history.length - 10);
+    const baseline = this.history[baselineIdx] || { temperature, vibration, rpm };
+    
+    const deltaVibration = vibration - baseline.vibration;
+    const deltaTemp = temperature - baseline.temperature;
+    const deltaRpm = rpm - baseline.rpm;
+
+    // Advanced Risk Calculation (True Multi-Sensor Correlation)
+    const tempRisk = clamp(((temperature - 40) / 60) * 100, 0, 100);
+    const vibrationRisk = clamp((vibration / 3.8) * 100, 0, 100);
+    const rpmRisk = clamp(((1300 - rpm) / 800) * 100, 0, 100);
     const wearRisk = this.wear;
-    const riskPercentage =
-      mode === "failure"
-        ? clamp(88 + Math.max(tempRisk, vibrationRisk, rpmRisk) * 0.12, 88, 100)
-        : clamp(tempRisk * 0.3 + vibrationRisk * 0.32 + rpmRisk * 0.18 + wearRisk * 0.2, 0, 100);
+    
+    // Synergistic risk multiplier: if both vibration and temp are rising, risk compounds
+    const correlationMultiplier = (deltaVibration > 0.1 && deltaTemp > 2) ? 1.3 : 1.0;
+    
+    let riskPercentage = mode === "failure" 
+        ? 100 
+        : clamp((tempRisk * 0.25 + vibrationRisk * 0.35 + rpmRisk * 0.15 + wearRisk * 0.25) * correlationMultiplier, 0, 100);
+
     const healthScore = clamp(100 - riskPercentage, 0, 100);
     const severity = this.getSeverity(mode, riskPercentage);
+
+    // Time-To-Failure prediction
+    let estimatedTimeToFailure: number | null = null;
+    if (mode === "failure") {
+      estimatedTimeToFailure = 0;
+    } else if (severity === "warning" || severity === "critical") {
+      // If we're trending upwards, calculate intersection with failure threshold (Vibration > 4.0 or Temp > 95)
+      let timeByVibration = Infinity;
+      if (deltaVibration > 0.05) {
+        // Delta is over 20 seconds (10 ticks). So rate = delta / 20. Seconds to failure = (limit - current) / rate
+        timeByVibration = ((4.0 - vibration) / (deltaVibration / 20));
+      }
+      
+      let timeByTemp = Infinity;
+      if (deltaTemp > 1.0) {
+        timeByTemp = ((95 - temperature) / (deltaTemp / 20));
+      }
+
+      const predictedSeconds = Math.min(timeByVibration, timeByTemp);
+      if (predictedSeconds > 0 && predictedSeconds < 1000) {
+        estimatedTimeToFailure = Math.round(predictedSeconds);
+      }
+    }
 
     return {
       timestamp: new Date().toISOString(),
@@ -167,51 +204,51 @@ class DigitalTwinSimulation {
       wear: round(this.wear, 0),
       mode,
       severity,
-      explanation: this.getExplanation(mode, severity, temperature, vibration, rpm),
+      estimatedTimeToFailure,
+      explanation: this.generateDataDrivenDiagnostics(
+        mode, severity, temperature, vibration, rpm, deltaTemp, deltaVibration, deltaRpm
+      ),
       eventLog: this.eventLog,
     };
   }
 
   private getSeverity(mode: Mode, risk: number): Severity {
-    if (mode === "failure") {
-      return "failure";
-    }
-    if (risk >= 72) {
-      return "critical";
-    }
-    if (risk >= 38) {
-      return "warning";
-    }
+    if (mode === "failure") return "failure";
+    if (risk >= 75) return "critical";
+    if (risk >= 40) return "warning";
     return "normal";
   }
 
-  private getExplanation(
-    mode: Mode,
-    severity: Severity,
-    temperature: number,
-    vibration: number,
-    rpm: number,
+  private generateDataDrivenDiagnostics(
+    mode: Mode, severity: Severity, temp: number, vib: number, rpm: number,
+    dTemp: number, dVib: number, dRpm: number
   ) {
     if (mode === "failure") {
-      return "Failure condition active: temperature has spiked, vibration is unstable, and RPM has collapsed. Stop the conveyor and inspect motor bearings immediately.";
+      return `CRITICAL FAILURE DETECTED. Motor parameters collapsed (RPM: ${round(rpm)}, VIB: ${round(vib, 2)}g). Structural integrity compromised.`;
     }
+
     if (severity === "critical") {
-      return "Critical degradation detected: vibration and heat are rising together while RPM stability is falling. Bearing wear or shaft imbalance is likely.";
+      if (dVib > 0.3 && dTemp > 3) {
+        return `Vibration increased by ${(dVib * 100).toFixed(0)}% and temperature spiked (+${dTemp.toFixed(1)}°C) over 20s baseline. Severe bearing wear highly probable.`;
+      }
+      return `Critical stress pattern matched. Correlation between high load (${round(this.load)}%) and mechanical resistance observed. Intervention required.`;
     }
+
     if (severity === "warning") {
-      return "Vibration is increasing steadily with load. Watch for bearing wear and schedule inspection before the system reaches a critical band.";
+      if (dTemp > 2) {
+        return `Temperature rising faster than baseline thermal map (+${dTemp.toFixed(1)}°C/20s) under current load. Thermal stress pattern detected.`;
+      }
+      if (dRpm < -40) {
+        return `RPM instability detected (${dRpm.toFixed(0)} RPM drop). Possible mechanical imbalance engaging transmission shaft.`;
+      }
+      return `Degradation sequence initialized. Overall risk trajectory is positive due to continuous mechanical wear (${round(this.wear)}%).`;
     }
-    if (temperature > 40) {
-      return "Temperature is slightly elevated under load, but motor RPM remains stable and vibration is controlled.";
-    }
-    if (rpm < 1320) {
-      return "RPM is dipping below baseline. The motor is compensating for stress, but overall health remains acceptable.";
-    }
-    return "System operating normally. Temperature, vibration, and RPM are within expected conveyor motor bands.";
+
+    return `System operating nominal. Sensor trends are stable. Mechanical efficiency is ${round((rpm / 1500) * 100, 1)}%.`;
   }
 
   private sampleOnly(state: DigitalTwinState): SensorSample {
-    const { explanation: _explanation, eventLog: _eventLog, ...sample } = state;
+    const { explanation: _explanation, eventLog: _eventLog, estimatedTimeToFailure: _ttf, ...sample } = state;
     return sample;
   }
 }

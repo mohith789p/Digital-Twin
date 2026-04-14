@@ -13,24 +13,28 @@ export default function Dashboard() {
       {/* Header */}
       <header className="h-14 border-b border-border bg-card flex items-center px-6 flex-shrink-0">
         <div className="flex items-center gap-3">
-          <div className="w-3 h-3 rounded-full bg-primary animate-pulse" />
+          <div className={`w-3 h-3 rounded-full animate-pulse ${liveState?.severity === "failure" ? "bg-destructive shadow-[0_0_10px_#ef4444]" : liveState?.severity === "critical" ? "bg-amber-500" : "bg-primary"}`} />
           <h1 className="font-mono font-bold text-lg text-foreground tracking-widest uppercase">
-            Digital<span className="text-primary">Twin</span>
+            Asset<span className="text-primary">Twin</span> // AI.01
           </h1>
-          <div className="ml-4 px-2 py-1 rounded bg-secondary text-xs font-mono text-muted-foreground">
-            ASSET-09A // CONVEYOR_MOTOR
+          <div className="ml-4 px-2 py-1 rounded bg-secondary text-[10px] font-mono text-muted-foreground uppercase tracking-tighter">
+            Conveyor_Predictive_Model_v2.4
           </div>
         </div>
-        <div className="ml-auto flex items-center gap-4">
-          <div className="text-xs font-mono text-muted-foreground flex items-center gap-2">
-            Status: 
+        <div className="ml-auto flex items-center gap-6">
+          <div className="text-[10px] font-mono text-muted-foreground flex flex-col items-end">
+            <span className="opacity-50 uppercase">Engine_Status</span>
             <span className={
-              liveState?.mode === "failure" ? "text-destructive font-bold" :
-              liveState?.mode === "degradation" ? "text-amber-500 font-bold" :
+              liveState?.severity === "failure" ? "text-destructive font-bold" :
+              liveState?.severity === "critical" ? "text-amber-500 font-bold" :
               "text-green-500 font-bold"
             }>
-              {liveState?.mode.toUpperCase() || "CONNECTING..."}
+              {liveState?.severity.toUpperCase() || "CONNECTING..."}
             </span>
+          </div>
+          <div className="text-[10px] font-mono text-muted-foreground flex flex-col items-end">
+             <span className="opacity-50 uppercase">Analysis_Mode</span>
+             <span className="text-cyan-400 font-bold uppercase">Predictive_Active</span>
           </div>
         </div>
       </header>

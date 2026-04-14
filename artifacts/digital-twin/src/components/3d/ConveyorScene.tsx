@@ -58,12 +58,22 @@ export function ConveyorScene({ state }: ConveyorSceneProps) {
       }
     }
 
-    // Vibration shake effect
+    // Vibration shake effect (Data-driven amplitude)
     if (groupRef.current) {
-      if (state.mode !== "failure" && state.vibration > 0) {
-        const shakeIntensity = (state.vibration / 20) * 0.05;
-        groupRef.current.position.x = Math.sin(sceneState.clock.elapsedTime * 50) * shakeIntensity;
-        groupRef.current.position.y = Math.cos(sceneState.clock.elapsedTime * 45) * shakeIntensity;
+      const isCritical = state.severity === "critical";
+      const shakeBase = isFailed ? 0 : (state.vibration / 4.0) * 0.1;
+
+      if (shakeBase > 0) {
+        // High frequency jitter for mechanical stress
+        const freq = isCritical ? 65 : 45;
+        groupRef.current.position.x = Math.sin(sceneState.clock.elapsedTime * freq) * shakeBase;
+        groupRef.current.position.y = Math.cos(sceneState.clock.elapsedTime * freq * 0.9) * shakeBase;
+
+        // Add random "shock" jitter if critical
+        if (isCritical) {
+          groupRef.current.position.x += (Math.random() - 0.5) * shakeBase * 0.5;
+          groupRef.current.position.z += (Math.random() - 0.5) * shakeBase * 0.5;
+        }
       } else {
         groupRef.current.position.set(0, 0, 0);
       }
@@ -109,8 +119,8 @@ export function ConveyorScene({ state }: ConveyorSceneProps) {
 
       {/* Belt "Roller" visual cue */}
       <mesh position={[3, -0.5, 0]} rotation={[Math.PI / 2, 0, 0]}>
-         <cylinderGeometry args={[0.25, 0.25, 2, 16]} />
-         <meshStandardMaterial color="#444444" />
+        <cylinderGeometry args={[0.25, 0.25, 2, 16]} />
+        <meshStandardMaterial color="#444444" />
       </mesh>
 
       {isFailed && (
