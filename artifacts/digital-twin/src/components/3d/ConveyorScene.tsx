@@ -1,6 +1,6 @@
 import { useRef, useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
-import { Mesh, Color, MathUtils } from "three";
+import { Mesh, Group, Color, MathUtils } from "three";
 import { DigitalTwinState } from "@workspace/api-client-react";
 import { Text } from "@react-three/drei";
 
@@ -10,7 +10,7 @@ interface ConveyorSceneProps {
 
 export function ConveyorScene({ state }: ConveyorSceneProps) {
   const motorRef = useRef<Mesh>(null);
-  const beltRef = useRef<Mesh>(null);
+  const beltRef = useRef<Group>(null);
   const groupRef = useRef<Mesh>(null);
 
   // Map RPM to rotation speed
@@ -36,26 +36,25 @@ export function ConveyorScene({ state }: ConveyorSceneProps) {
     if (!state) return;
 
     // Smooth color transition
-    currentColor.current.lerp(targetColor, 0.05);
+    currentColor.current.lerp(targetColor, 1 - Math.exp(-2 * delta));
     if (motorRef.current) {
       // @ts-ignore
       motorRef.current.material.color.copy(currentColor.current);
     }
 
     // Smooth speed transition
-    currentSpeed.current = MathUtils.lerp(currentSpeed.current, targetRotationSpeed, 0.1);
+    currentSpeed.current = MathUtils.lerp(currentSpeed.current, targetRotationSpeed, 1 - Math.exp(-2 * delta));
 
     // Rotate motor
     if (motorRef.current) {
-      motorRef.current.rotation.z += currentSpeed.current;
+      motorRef.current.rotation.z += currentSpeed.current * delta * 60;
     }
 
-    // Move belt (simulate by moving texture offset or just a visual block)
+    // Move belt by transforming cleats physically and looping them
     if (beltRef.current) {
-      // @ts-ignore
-      if (beltRef.current.material.map) {
-         // @ts-ignore
-        beltRef.current.material.map.offset.x -= currentSpeed.current * 0.5;
+      beltRef.current.position.x -= currentSpeed.current * delta * 20;
+      if (beltRef.current.position.x <= -1.5) {
+        beltRef.current.position.x += 1.5;
       }
     }
 
@@ -85,6 +84,11 @@ export function ConveyorScene({ state }: ConveyorSceneProps) {
       <mesh ref={motorRef} position={[-2, 0.5, 0]} rotation={[Math.PI / 2, 0, 0]}>
         <cylinderGeometry args={[0.8, 0.8, 2, 32]} />
         <meshStandardMaterial color={currentColor.current} roughness={0.4} metalness={0.8} />
+        {/* Notch to show rotation */}
+        <mesh position={[0.7, 0, 0]}>
+          <boxGeometry args={[0.2, 2.01, 0.2]} />
+          <meshStandardMaterial color="#ffffff" roughness={0.5} />
+        </mesh>
       </mesh>
 
       {/* Conveyor Belt Platform */}
@@ -92,6 +96,16 @@ export function ConveyorScene({ state }: ConveyorSceneProps) {
         <boxGeometry args={[5, 0.5, 2]} />
         <meshStandardMaterial color="#1a1a1a" roughness={0.9} />
       </mesh>
+
+      {/* Moving Cleats on Belt */}
+      <group position={[1, -0.5, 0]} ref={beltRef}>
+        {[-2.25, -0.75, 0.75, 2.25].map((x) => (
+          <mesh key={x} position={[x, 0.26, 0]}>
+            <boxGeometry args={[0.2, 0.05, 2]} />
+            <meshStandardMaterial color="#444" />
+          </mesh>
+        ))}
+      </group>
 
       {/* Belt "Roller" visual cue */}
       <mesh position={[3, -0.5, 0]} rotation={[Math.PI / 2, 0, 0]}>

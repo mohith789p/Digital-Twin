@@ -91,12 +91,12 @@ class DigitalTwinSimulation {
       this.targetTemperature = 34;
       this.targetVibration = 0.15;
       this.targetRpm = 1460;
-      this.history = [];
+      // Intentionally not wiping history to prevent hard UI snaps for the charts.
       this.eventLog.unshift("Simulation reset to nominal baseline");
     }
 
     this.eventLog = this.eventLog.slice(0, 8);
-    this.tick();
+    // Removed synchronous tick() to prevent fast-click DoS and history corruption
     return this.state;
   }
 

@@ -21,6 +21,7 @@ export function attachDigitalTwinSocket(server: HttpServer) {
     });
 
     socket.on("error", (err) => {
+      unsubscribe();
       logger.warn({ err }, "Digital twin websocket error");
     });
   });

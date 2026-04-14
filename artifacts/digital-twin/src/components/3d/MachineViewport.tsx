@@ -24,7 +24,7 @@ class WebGlBoundary extends Component<BoundaryProps, BoundaryState> {
     return { hasError: true };
   }
 
-  componentDidCatch(_error: Error, _info: ErrorInfo) {}
+  componentDidCatch(_error: Error, _info: ErrorInfo) { }
 
   render() {
     if (this.state.hasError) {
@@ -40,7 +40,7 @@ function supportsWebGl() {
     const canvas = document.createElement("canvas");
     return Boolean(
       window.WebGLRenderingContext &&
-        (canvas.getContext("webgl2") || canvas.getContext("webgl")),
+      (canvas.getContext("webgl2") || canvas.getContext("webgl")),
     );
   } catch {
     return false;
@@ -116,20 +116,22 @@ export function MachineViewport({ state }: MachineViewportProps) {
 
   return (
     <WebGlBoundary fallback={fallback}>
-      <Canvas camera={{ position: [5, 5, 5], fov: 45 }}>
-        <color attach="background" args={["#0a0a0c"]} />
-        <ambientLight intensity={0.5} />
-        <directionalLight position={[10, 10, 5]} intensity={1} />
-        <Environment preset="city" opacity={0.2} />
-        <Grid infiniteGrid fadeDistance={20} sectionColor="#333" cellColor="#222" />
-        <ConveyorScene state={state} />
-        <OrbitControls
-          makeDefault
-          maxPolarAngle={Math.PI / 2 - 0.05}
-          minDistance={2}
-          maxDistance={15}
-        />
-      </Canvas>
+      <div className="absolute inset-0">
+        <Canvas camera={{ position: [5, 5, 5], fov: 45 }}>
+          <color attach="background" args={["#0a0a0c"]} />
+          <ambientLight intensity={0.5} />
+          <directionalLight position={[10, 10, 5]} intensity={1} />
+          <Environment preset="city" environmentIntensity={0.2} />
+          <Grid infiniteGrid fadeDistance={20} sectionColor="#333" cellColor="#222" />
+          <ConveyorScene state={state} />
+          <OrbitControls
+            makeDefault
+            maxPolarAngle={Math.PI / 2 - 0.05}
+            minDistance={2}
+            maxDistance={15}
+          />
+        </Canvas>
+      </div>
     </WebGlBoundary>
   );
 }
